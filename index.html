@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="canonical" href="https://tradeupbot.app/" />
+    <title>TradeUpBot — CS2 Trade-Ups Built from Real, Buyable Listings</title>
+    <meta name="description" content="Fee-adjusted expected value for CS2 trade-ups, built from real listings on CSFloat, DMarket, Skinport, and Buff.market. Verify inputs before you buy." />
+    <meta property="og:title" content="TradeUpBot — CS2 Trade-Ups Built from Real, Buyable Listings" />
+    <meta property="og:description" content="CS2 trade-ups built from real, buyable listings, with expected value after fees. Verify availability and claim before anyone else." />
+    <meta property="og:image" content="https://tradeupbot.app/og-default.jpg" />
+    <meta property="og:url" content="https://tradeupbot.app" />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="TradeUpBot — CS2 Trade-Up Finder" />
+    <meta name="twitter:description" content="CS2 trade-ups built from real, buyable listings, with expected value after fees. Verify availability and claim before anyone else." />
+    <meta name="twitter:image" content="https://tradeupbot.app/og-default.jpg" />
+    <script>
+      (function () {
+        try {
+          var params = new URLSearchParams(location.search);
+          var auth = params.get("auth");
+          var lid = params.get("lid");
+          var upgraded = params.get("upgraded");
+          var sessionId = params.get("session_id");
+          var tracked = auth === "new" || auth === "return";
+          if (tracked || lid) {
+            window.__tubAuthReturn = { auth: tracked ? auth : null, lid: lid };
+          }
+          if (upgraded || sessionId) {
+            window.__tubCheckoutReturn = { upgraded: upgraded, sessionId: sessionId };
+          }
+          if (params.has("auth") || lid || upgraded || sessionId || params.has("eid")) {
+            params.delete("auth");
+            params.delete("lid");
+            params.delete("eid");
+            params.delete("upgraded");
+            params.delete("session_id");
+            var query = params.toString();
+            var path = location.pathname + (query ? "?" + query : "") + location.hash;
+            history.replaceState(history.state, "", path);
+            window.__tubPageLocation = location.origin + path;
+          } else {
+            window.__tubPageLocation = location.href;
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-EKWRB4FE37"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-EKWRB4FE37', { page_location: window.__tubPageLocation || location.href });
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

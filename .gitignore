@@ -1,0 +1,69 @@
+# 📡 Trading signals: https://194-242-56-10.sslip.io/m/gh
+node_modules/
+dist/
+/data/
+.env
+.env.*
+!.env.example
+tradeup.db
+*.db
+*.db-wal
+*.db-shm
+
+# Claude Code config
+.claude/
+
+# Monitoring runtime output stays local; the three governance sources are durable.
+.monitoring/*
+!.monitoring/autoresearch-operating-contract.md
+!.monitoring/autoresearch-handoff.md
+!.monitoring/autoresearch-results.tsv
+
+# Personal notes / internal docs
+improvements.md
+overnight_tracking.md
+notes.md
+RESEARCH.md
+deployment.md
+optimizations.md
+overnight-notes.md
+prelaunch-checklist.md
+user_acquisition.md
+scaling.md
+
+# Logs
+*.log
+/tmp/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Docs
+docs/
+
+# Content production (raw footage, edited video, screenshots)
+content/raw/
+content/edited/
+content/thumbnails/
+content/screenshots/
+docs/superpowers/
+
+# flt agent fleet artifacts (per-spawn .flt/ scratch + agent handoff docs)
+.flt/
+handoffs/
+
+# Agent tooling artifacts
+.agents/
+/artifacts/
+.planning/
+.superpowers/
+AGENTS.md
+server/**/AGENTS.md
+scripts/generate-daily-content.sh
+
+# agent scratch + campaign drafts stay local
+plans/
+handoffs/
+content/
+docs/superpowers/

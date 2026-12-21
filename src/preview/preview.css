@@ -1,0 +1,3815 @@
+@import "./kit/outlay/theme.css";
+
+/* ---------------------------------------------------------------------------
+   P/L palette. Lime IS profit here — Outlay's brand fill doubles as the gain
+   colour so the board never grows a second, foreign green. Loss is one red
+   drawn opposite the lime, deliberately not the Covert rarity red (#eb4b4b)
+   so a losing number can never be mistaken for a rarity.
+
+   Lime is 1.06:1 on cream, so it stays a FILL: text uses --profit-ink (the
+   mode-solved lime axis) and every lime fill carries a --profit-edge stroke.
+   --------------------------------------------------------------------------- */
+[data-preview] {
+  --canvas: var(--bg);
+  --ease-arrive: var(--ease);
+
+  --profit: var(--accent);
+  --profit-edge: var(--accent-border);
+  --profit-ink: var(--accent-text);
+  --profit-mark: var(--accent-border); /* 2px marks need ink, not a pale fill */
+  --loss: #c81e45; /* 5.66 canvas · 5.21 panel · 4.77 well */
+  --loss-soft: color-mix(in srgb, #c81e45 22%, transparent);
+
+  /* ------------------------------------------------------------- nesting
+     Every nested surface steps AWAY from the page: light goes darker, dark
+     goes lighter. A chart plot is three deep (canvas → card → panel → well),
+     so it must not fall back to the canvas colour or to a foreign grey.
+       light  #FFFFFF → #F8F5F2 → #EEEBE8 → #EBE7E3
+       dark   #111110 → #1C1B19 → #262523 → #2B2A27   (muted ink 4.6:1) */
+  --nest-1: var(--panel);
+  --nest-2: #eeebe8;
+  --nest-3: #ebe7e3;
+
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+}
+
+[data-preview][data-mode="dark"] {
+  --profit-mark: var(--accent);
+  --loss: #ff5470; /* 5.56 panel · 6.28 well */
+  --loss-soft: color-mix(in srgb, #ff5470 26%, transparent);
+  --nest-2: #262523;
+  --nest-3: #2b2a27;
+}
+
+[data-preview] .o-arrive {
+  animation: preview-arrive 520ms var(--ease) both;
+  animation-delay: calc(var(--stagger, 0) * 70ms);
+}
+
+@keyframes preview-arrive {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-preview] .o-arrive { animation: none; }
+}
+
+/* =========================================================== chrome + nav */
+
+.preview-nav {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 0 24px;
+  border-bottom: 1px solid var(--line-soft);
+  background: var(--bg);
+}
+
+/* Chrome does not clip a `display: table-caption` child with `overflow:
+   hidden`, so a `.sr-only` <table> leaked its "— data table" caption onto the
+   card. Clip-path holds where overflow does not. */
+[data-preview] .sr-only {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  clip-path: inset(50%) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+/* The kit theme colours the skip link but never parks it, so it was painting
+   itself over the wordmark on every route. */
+[data-preview] .skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 100;
+  padding: 6px 10px;
+  transform: translateY(-300%);
+  transition: transform var(--t-control) var(--ease);
+}
+
+[data-preview] .skip-link:focus,
+[data-preview] .skip-link:focus-visible {
+  transform: none;
+}
+
+.preview-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text);
+  text-decoration: none;
+}
+
+/* The mark is lime on the page canvas — no plate, no chip. */
+.preview-mark { color: var(--accent); }
+
+.preview-nav__links {
+  display: none;
+  align-items: center;
+  gap: 4px;
+}
+
+@media (min-width: 800px) {
+  .preview-nav__links { display: flex; }
+}
+
+.preview-bar__actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.preview-nav__prefs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.preview-nav__cta {
+  white-space: nowrap;
+}
+
+/* Phones: brand + CTA own the sticky first row; product links and the view
+   prefs drop to a second row instead of squeezing the CTA to three lines and
+   hiding Pricing. The zero-height ::after is the forced line break. */
+@media (max-width: 799px) {
+  .preview-nav {
+    flex-wrap: wrap;
+    gap: 0 8px;
+    padding: 8px 16px;
+  }
+
+  .preview-nav::after {
+    content: "";
+    order: 1;
+    flex-basis: 100%;
+    height: 0;
+  }
+
+  .preview-bar__actions { display: contents; }
+
+  .preview-nav__cta {
+    order: 1;
+    margin-left: auto;
+  }
+
+  .preview-nav__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    order: 2;
+    margin-top: 8px;
+  }
+
+  .preview-nav__links .preview-btn--quiet { padding-inline: 7px; }
+
+  .preview-nav__prefs {
+    order: 3;
+    margin: 8px 0 0 auto;
+  }
+
+  .preview-nav .preview-currency__trigger > span:not(.preview-currency__code) { display: none; }
+}
+
+/* Phone tap targets for the remaining upgrade controls. Desktop sizes stay put. */
+@media (max-width: 599px) {
+  .preview-tile--plan .preview-btn--block,
+  .preview-nav__links a[href="/pricing"],
+  .preview-footer__grid a[href="/pricing"],
+  .preview-page__meta a.preview-btn,
+  .preview-page__meta button.preview-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .preview-footer__grid a[href="/pricing"] {
+    display: flex;
+    align-items: center;
+  }
+}
+
+.preview-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  gap: 6px;
+  min-height: var(--control);
+  padding: 6px 12px;
+  border: 1px solid var(--line-hard);
+  border-radius: var(--r-control);
+  background: transparent;
+  color: var(--text);
+  font: 500 12px/1 var(--font-body);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background var(--t-control) var(--ease), border-color var(--t-control) var(--ease);
+}
+
+.preview-btn:hover {
+  background: var(--row-hover);
+}
+
+.preview-btn--lime {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+.preview-btn--lime:hover {
+  background: color-mix(in srgb, var(--accent) 88%, #000);
+  border-color: color-mix(in srgb, var(--accent) 88%, #000);
+}
+
+.preview-btn--ghost {
+  border-color: var(--line-hard);
+}
+
+.preview-btn--quiet {
+  min-height: 24px;
+  padding: 3px 9px;
+  border-color: var(--line-soft);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.preview-btn--quiet:hover {
+  border-color: var(--line-hard);
+  color: var(--text);
+}
+
+.preview-btn--block {
+  width: 100%;
+  min-height: 34px;
+  font-size: 12px;
+}
+
+.preview-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* ================================================================ landing */
+
+/* The first screen is copy on the left and one real trade-up on the right:
+   the claim and its receipt side by side, so the proof is above the fold
+   instead of behind a scroll. */
+.preview-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 40px;
+  align-items: start;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 56px 24px 56px;
+}
+
+@media (min-width: 1080px) {
+  .preview-hero {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 520px);
+    gap: 56px;
+    padding-top: 72px;
+    padding-bottom: 72px;
+    /* Preflight uses border-box, so this is the 836px proof plus the 72px
+       padding above and below. The laptop follows the row: a short answer
+       shrinks the card, not the device. */
+    min-height: calc(836px + 72px + 72px);
+  }
+
+  /* Top-aligned, not centred: the panel's height depends on live data, and a
+     centred column would jump when it lands. */
+  .preview-hero__copy { padding-top: 40px; }
+}
+
+.preview-hero__copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 20px;
+  min-width: 0;
+}
+
+[data-system="outlay"] .preview-hero h1 {
+  max-width: 14ch;
+  margin: 0;
+  font-size: clamp(2.5rem, 5vw, 4.5rem);
+  font-weight: 400;
+  letter-spacing: -0.032em;
+  line-height: 1;
+}
+
+.preview-hero__lede {
+  max-width: 34rem;
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+
+.preview-btn--lg {
+  min-height: 38px;
+  padding: 0 16px;
+  font-size: 13px;
+}
+
+/* The hero CTA is a full phrase. Nowrap keeps "Find Real Tradeups ->" on one
+   line; the narrow rule shrinks padding so it still fits beside the calculator
+   at 360px. */
+.preview-hero .preview-btn {
+  white-space: nowrap;
+}
+
+@media (max-width: 399px) {
+  .preview-hero { padding-left: 16px; padding-right: 16px; }
+  .preview-hero .preview-btn--lg { min-height: 44px; padding: 0 10px; font-size: 12px; }
+}
+
+.preview-hero__note {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.preview-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+  gap: 1px;
+  align-self: stretch;
+  margin: 20px 0 0;
+  border: 1px solid var(--panel-rule);
+  border-radius: var(--r-panel);
+  background: var(--panel-rule);
+  overflow: hidden;
+}
+
+.preview-stats > div {
+  padding: 12px 14px;
+  background: var(--panel);
+}
+
+.preview-stats b {
+  display: block;
+  font-size: 1.35rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.preview-stats span {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+/* Site counts are context, not the pitch: one hairline-topped mono line. */
+.preview-hero .preview-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+  align-self: stretch;
+  margin: 4px 0 0;
+  padding: 14px 0 0;
+  border: 0;
+  border-top: 1px solid var(--line-soft);
+  border-radius: 0;
+  background: none;
+  overflow: visible;
+}
+
+.preview-hero .preview-stats > div {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 0;
+  background: none;
+}
+
+.preview-hero .preview-stats b {
+  display: inline-block;
+  min-width: 9ch;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+/* ------------------------------------------------ hero proof panel */
+
+.preview-proof {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  max-width: 640px;
+  min-width: 0;
+  /* Real hero skeleton is ~501px. Reserve that so the skeleton and the
+     placeholder share one box. Phones stack the KPI row, so they need more. */
+  min-height: 501px;
+  padding: 14px;
+  border: 1px solid var(--line-hard);
+  border-radius: var(--r-panel);
+  background: var(--panel);
+}
+
+.preview-proof__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.preview-proof__caption {
+  margin: -6px 0 0;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.preview-proof__label {
+  margin: 0 0 4px;
+  padding: 0 5px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.preview-proof .preview-listings--story {
+  margin: 0;
+  padding: 6px;
+}
+
+.preview-proof__placeholder {
+  flex: 1 1 auto;
+}
+
+.preview-proof .preview-listing { height: 26px; }
+
+.preview-chip--placeholder {
+  color: var(--text-muted);
+  background: var(--nest-2);
+}
+
+.preview-listing--placeholder .preview-listing__price {
+  color: var(--text-muted);
+}
+
+.preview-proof__outs {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.preview-proof__out {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) 36px 56px 58px;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 3px 5px;
+  border-radius: var(--r-control);
+  font-size: 11px;
+  text-decoration: none;
+  color: var(--text);
+}
+
+.preview-proof__out:hover { background: var(--row-hover); }
+
+.preview-proof__art {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 26px;
+  border-bottom: 2px solid var(--skin-tint);
+  border-radius: var(--r-chip);
+  background: color-mix(in srgb, var(--skin-tint) 16%, transparent);
+  overflow: hidden;
+}
+
+.preview-proof__art img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.preview-proof__art .preview-skin__ph { width: 100%; height: 100%; }
+
+.preview-proof__odds,
+.preview-proof__delta {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.preview-proof__odds { color: var(--text-muted); }
+.preview-proof__delta.is-plus { color: var(--profit-ink); }
+.preview-proof__delta.is-minus { color: var(--loss); }
+
+.preview-proof__kpis {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-control);
+}
+
+@media (min-width: 520px) {
+  .preview-proof__kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+/* Hero only. Board readouts keep nowrap + ellipsis. A two-line label
+   reserves the same height in every cell so the values share one baseline. */
+.preview-proof__kpis .preview-readout em {
+  white-space: normal;
+  line-height: 1.2;
+  min-height: 2.4em;
+}
+
+.preview-proof__kpis .preview-readout { border-top: 0; }
+
+/* Phones: the four headline numbers sit under the panel header, not ten
+   listing rows below the fold. */
+@media (max-width: 519px) {
+  .preview-proof { min-height: 603px; }
+  .preview-proof > * { order: 2; }
+  .preview-proof__head { order: 0; }
+
+  .preview-proof__kpis,
+  .preview-proof__skeleton--kpis { order: 1; }
+
+  .preview-proof > .preview-fees { order: 1; }
+
+  .preview-proof__kpis .preview-readout:nth-child(3) { border-left: 0; }
+  .preview-proof__kpis .preview-readout:nth-child(n + 3) { border-top: 1px solid var(--line-soft); }
+}
+
+.preview-proof__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.preview-proof__foot .preview-note { flex: 1 1 14rem; }
+
+.preview-proof__foot .preview-note a,
+.preview-proof__status a { color: var(--text); }
+
+.preview-proof__status { min-height: 28px; }
+
+.preview-proof__skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px;
+  border: 1px solid var(--panel-rule);
+  border-radius: var(--r-panel);
+  background: var(--nest-2);
+}
+
+.preview-proof__skeleton span {
+  height: 22px;
+  border-radius: var(--r-control);
+  background: var(--row-hover);
+}
+
+.preview-proof__skeleton--outs,
+.preview-proof__skeleton--kpis {
+  border: 0;
+  padding: 0;
+  background: none;
+}
+
+.preview-proof__skeleton--outs span { height: 34px; }
+.preview-proof__skeleton--kpis span { height: 58px; }
+
+/* Phones get one compact card under the H1. The 1280 proof panel stays. */
+.preview-hero__card { display: none; }
+
+.preview-hero__retry {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.preview-hero__card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.preview-hero__card-head time {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.preview-hero__metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0;
+  font-size: 12px;
+}
+
+.preview-hero__metrics b { font-variant-numeric: tabular-nums; }
+
+.preview-hero__card-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.preview-hero__card-skeleton span {
+  display: block;
+  height: 18px;
+  border-radius: var(--r-control);
+  background: var(--row-hover);
+}
+
+.preview-hero__card-skeleton span:last-child { height: 44px; width: 46%; }
+
+.preview-hero__slow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.preview-live__skeleton,
+.preview-hero__plot-skeleton {
+  border-radius: var(--r-panel);
+  background: var(--nest-2);
+}
+
+.preview-live__skeleton {
+  height: 160px;
+  margin-top: 20px;
+}
+
+.preview-hero__plot-skeleton { height: 216px; }
+
+/* A live proof at 520px (10 listings, four outcomes, the fee line, and the
+   free-tier note) is 835px. Only loading and that rendered trade-up hold the
+   box, so an empty, failed, or rate-limited answer can sit at its own height.
+   These follow the 501px rule so they win, and loading → live does not move
+   .preview-laptop. */
+@media (min-width: 1080px) {
+  .preview-proof[data-state="loading"],
+  .preview-proof[data-state="live"] { min-height: 836px; }
+
+  .preview-proof[data-state="empty"],
+  .preview-proof[data-state="error"],
+  .preview-proof[data-state="ratelimited"] {
+    min-height: 0;
+    align-self: start;
+  }
+}
+
+@media (max-width: 1079px) {
+  .preview-proof { display: none; }
+
+  .preview-hero__card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    order: 2;
+    width: 100%;
+    min-height: 148px;
+    padding: 12px;
+    border: 1px solid var(--line-hard);
+    border-radius: var(--r-panel);
+    background: var(--panel);
+  }
+
+  .preview-hero__copy > .o-kicker { order: 0; }
+  .preview-hero__copy > h1 { order: 1; }
+  .preview-hero__copy > .preview-toolbar { order: 3; }
+  .preview-hero__lede { order: 4; }
+  .preview-hero .preview-stats { order: 5; }
+
+  .preview-hero__open,
+  .preview-hero .preview-btn--lg {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+.preview-laptop { display: none; padding: 0 24px; }
+.preview-phone { display: block; padding: 0 24px; }
+
+@media (min-width: 860px) {
+  /* Lid is 528px and the scene pads 24px + 236px. The device does not scale
+     with the viewport, so one height covers every width where it is shown. */
+  .preview-laptop { display: block; min-height: 788px; }
+  .preview-phone { display: none; }
+}
+
+.preview-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 88px 24px;
+}
+
+/**
+ * A full-bleed band whose CONTENT stays on the same left rail as every other
+ * section. The band is edge to edge for its background only; the inline padding
+ * reproduces the 1152px column a centred `.preview-section` produces, so the
+ * kicker, the heading, the lede and the cards share one rail.
+ *
+ * This used to centre each child with `margin-inline: auto`, which lost to the
+ * `margin: 0` on `h2`, `.preview-section__lede` and `.o-kicker` — the cards
+ * kept the rail and the heading fell back to the viewport edge.
+ */
+.preview-section--band {
+  max-width: none;
+  padding-inline: max(24px, calc((100% - 1152px) / 2));
+  background: var(--panel);
+  border-top: 1px solid var(--panel-rule);
+  border-bottom: 1px solid var(--panel-rule);
+}
+
+.preview-section h2 {
+  margin: 0;
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  font-weight: 400;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+}
+
+.preview-section__lede {
+  max-width: 44rem;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-muted);
+}
+
+.preview-tiles,
+.preview-steps {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+@media (min-width: 780px) {
+  .preview-tiles,
+  .preview-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+.preview-tile {
+  padding: 16px;
+  border: 1px solid var(--panel-rule);
+  border-radius: var(--r-panel);
+  background: var(--nest-2);
+}
+
+.preview-tile h3,
+.preview-step h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.preview-tile p,
+.preview-step p {
+  margin: 6px 0 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--text-muted);
+}
+
+.preview-step {
+  padding-top: 12px;
+  border-top: 1px solid var(--line-soft);
+}
+
+.preview-step__n {
+  display: block;
+  margin-bottom: 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.preview-faq details {
+  border-bottom: 1px solid var(--line-soft);
+  padding: 14px 0;
+}
+
+.preview-faq summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.preview-faq details p {
+  margin: 10px 0 0;
+  max-width: 60rem;
+  font-size: 12px;
+  line-height: 1.65;
+  color: var(--text-muted);
+}
+
+.preview-steps--pipeline {
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 780px) {
+  .preview-steps--pipeline { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+.preview-listings--story {
+  margin-top: 20px;
+  padding: 8px;
+  border: 1px solid var(--panel-rule);
+  border-radius: var(--r-panel);
+  background: var(--nest-2);
+}
+
+.preview-listings--story .preview-listing {
+  grid-template-columns: 18px minmax(0, 1fr) auto 48px 50px;
+}
+
+.preview-live__next {
+  margin-top: 16px;
+}
+
+.preview-live {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.preview-live__hero {
+  padding: 8px;
+  border: 1px solid var(--panel-rule);
+  border-radius: var(--r-panel);
+  background: var(--nest-2);
+}
+
+.preview-peek {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+@media (min-width: 900px) {
+  .preview-peek { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+
+.preview-peek__board {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.preview-peek__graph {
+  min-width: 0;
+}
+
+.preview-peek__graph .preview-plot { height: 216px; }
+
+.preview-tiles--plans {
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 780px) {
+  .preview-tiles--plans { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.preview-tile--pro {
+  border-color: var(--line-hard);
+  background: var(--nest-3);
+}
+
+.preview-tile--plan {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.preview-tile--plan .preview-plan__price {
+  margin: 0;
+  font-size: 28px;
+  color: var(--text);
+}
+
+.preview-tile--plan .preview-plan__list {
+  flex: 1;
+  color: var(--text-muted);
+}
+
+.preview-tile--plan.preview-tile--pro .preview-plan__list { color: var(--text); }
+
+.preview-tile--plan svg { flex-shrink: 0; }
+
+.preview-tile--plan .preview-btn--block { margin-top: auto; }
+
+.preview-posts--tease {
+  margin-top: 20px;
+}
+
+/* ================================================================ console */
+
+.preview-console-root {
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+}
+
+.preview-console {
+  display: flex;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.preview-sidebar {
+  display: none;
+  width: 184px;
+  flex-shrink: 0;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+  padding: 12px 8px;
+  border-right: 1px solid var(--panel-rule);
+  background: var(--panel);
+}
+
+.preview-sidebar__brand {
+  margin-bottom: 8px;
+  padding: 0 6px;
+}
+
+.preview-sidebar .o-nav-item {
+  text-decoration: none;
+  border: 1px solid transparent;
+  padding: 0 8px;
+}
+
+.preview-sidebar .o-nav-item[aria-current="page"] {
+  border-color: var(--line-hard);
+}
+
+.preview-sidebar__nav {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.preview-sidebar__group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.preview-sidebar__group .o-kicker {
+  padding: 0 6px 5px;
+}
+
+.preview-console__col {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.preview-console__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--panel-rule);
+  background: var(--panel);
+}
+
+.preview-console__mobile {
+  display: contents;
+}
+
+.preview-console__main {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+}
+
+@media (min-width: 800px) {
+  .preview-sidebar { display: flex; }
+  .preview-console__mobile { display: none; }
+}
+
+/* ================================================================== board */
+
+.preview-page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: none;
+  padding: 16px 16px 32px;
+}
+
+/* These pages swap a skeleton for live data. Anchoring would scroll that
+   swap and drag the footer back through the viewport. */
+.preview-page--stable { overflow-anchor: none; }
+
+/* Holds the footer under the fold while a skeleton is up, and on a short
+   empty or error result. Tall results drop the class. */
+.preview-page--fold { min-height: calc(100dvh - 32px); }
+
+.preview-page__head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.preview-page__head h1 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.preview-page__head p {
+  margin: 3px 0 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.preview-page__meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.preview-page__meta i {
+  width: 1px;
+  height: 11px;
+  background: var(--line-hard);
+}
+
+/* The count swaps in place ("— ranked" → "12 ranked"). A fixed line box and
+   a reserved count width keep the header from growing or sliding. */
+.preview-page__meta--board {
+  box-sizing: border-box;
+  min-height: 17px;
+  line-height: 17px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.preview-page__meta--board > span:first-child {
+  display: inline-block;
+  min-width: 13ch;
+  text-align: end;
+}
+
+/* "0 collections" and "92 collections" share one box so the lede beside
+   them does not rewrap when the count arrives. */
+.preview-page__meta--count {
+  box-sizing: border-box;
+  min-width: 14ch;
+  justify-content: flex-end;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.preview-page__head--wrap { flex-wrap: wrap; }
+.preview-page__head--wrap > div:first-child { flex: 1 1 280px; min-width: 0; }
+.preview-page__head--wrap h1 { min-height: 30px; }
+
+@media (max-width: 700px) {
+  .preview-page__head--wrap h1 { min-height: 60px; }
+}
+
+/* Collection detail lede stays one line on the console and three on a phone,
+   whether the copy still says "Loading skins…" or the tally has arrived. */
+.preview-collection-lede { min-height: 18px; }
+
+@media (max-width: 799px) {
+  .preview-collection-lede { min-height: 54px; }
+}
+
+.preview-share-links { min-height: 44px; }
+
+/* Logged-out verify block, measured with the delay sentence in it. */
+.preview-share-verify { box-sizing: border-box; min-height: 96px; }
+
+@media (max-width: 799px) {
+  .preview-share-verify { min-height: 128px; }
+}
+
+@media (max-width: 389px) {
+  .preview-share-verify { min-height: 144px; }
+}
+
+.preview-crumb {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 6px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.preview-detail-collections {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: 100%;
+}
+
+.preview-detail-collections .preview-btn {
+  max-width: 100%;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.preview-board-embed {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.preview-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.preview-toolbar[aria-label="Claim for 30 min?"] > .preview-btn {
+  box-sizing: border-box;
+  min-height: 44px;
+}
+
+.preview-input {
+  min-width: 240px;
+  height: var(--control);
+  padding: 0 10px;
+  border: 1px solid var(--line-hard);
+  border-radius: var(--r-control);
+  background: var(--input-bg);
+  color: var(--text);
+  font: 400 12px/1 var(--font-body);
+}
+
+.preview-input::placeholder { color: var(--text-muted); }
+
+.preview-input:hover { background: var(--input-hover); }
+
+.preview-input:focus {
+  outline: 2px solid var(--accent-border);
+  outline-offset: -2px;
+  background: var(--input-focus);
+}
+
+.preview-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  text-decoration-color: var(--line-hard);
+}
+
+.preview-link:hover { text-decoration-color: var(--text); }
+
+.preview-error {
+  margin: 0;
+  font-size: 12px;
+  color: var(--loss);
+}
+
+.preview-calc-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 2px 4px;
+}
+
+.preview-calc-next {
+  margin: 0;
+}
+
+@media (max-width: 599px) {
+  .preview-calc-next .preview-btn {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+.preview-panel__meta .preview-chip {
+  margin-right: 6px;
+}
+
+/* The free-tier notice is the upgrade CTA, so it carries the brand fill with
+   black ink on it — the one place lime is allowed to shout. */
+.preview-delay {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  box-sizing: border-box;
+  /* Zero-gap sentence at desktop width. A six-digit count leaves an empty band
+     around the failed and zero-gap lines; hidden text cannot measure this. */
+  min-height: 54px;
+  padding: 8px 10px;
+  border: 1px solid var(--accent);
+  border-radius: var(--r-panel);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 12px;
+}
+
+/* Narrower last. Each step is the painted zero-gap sentence, border-box.
+   The sidebar at 800px makes that width taller than the phone-less 768px. */
+@media (max-width: 1023px) {
+  .preview-delay { min-height: 72px; }
+}
+@media (max-width: 799px) {
+  .preview-delay { min-height: 54px; }
+}
+@media (max-width: 699px) {
+  .preview-delay { min-height: 72px; }
+}
+@media (max-width: 599px) {
+  .preview-delay { min-height: 90px; }
+}
+/* The hidden-count sentence paints 144px at 390. The zero-gap line is shorter,
+   and reserving only that shifted the board when the count arrived. */
+@media (max-width: 479px) {
+  .preview-delay { min-height: 144px; }
+  /* 12px / 18px is one wrap away from leaving this box. 15px leading keeps
+     that extra line inside the 144px slot. */
+  .preview-delay p { line-height: 15px; }
+}
+/* 360–389. The count sentence shares this row with the label and the 44px control.
+   12px type wraps past the reserved box; 10px / 12px stays inside it. */
+@media (max-width: 389px) {
+  .preview-delay { min-height: 126px; }
+  .preview-delay p {
+    font-size: 10px;
+    line-height: 12px;
+  }
+}
+/* 340–359 paints it at 180px. The old 144px step was short. */
+@media (max-width: 359px) {
+  .preview-delay { min-height: 180px; }
+}
+@media (max-width: 339px) {
+  .preview-delay { min-height: 162px; }
+}
+
+/* Present before the list reports a free tier. Ink stays transparent so the
+   slot occupies the banner's height without flashing the free-tier fill. */
+.preview-delay--hold {
+  pointer-events: none;
+  border-color: transparent;
+  background: transparent;
+  color: transparent;
+}
+
+.preview-delay--hold .preview-delay__label,
+.preview-delay--hold .preview-delay__cta {
+  border-color: transparent;
+  background: transparent;
+  color: transparent;
+}
+
+/* The banner is a full-width row of the card grid. It sits above the cards
+   in normal flow. It is never taken out of flow over a card. */
+.preview-bento > .preview-delay {
+  grid-column: 1 / -1;
+}
+
+.preview-delay p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-weight: 500;
+}
+
+.preview-delay__label {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: var(--r-chip);
+  background: var(--on-accent);
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.preview-delay__cta {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 10px;
+  border: 1px solid var(--on-accent);
+  border-radius: var(--r-control);
+  color: var(--on-accent);
+  font-size: 11px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.preview-delay__cta:hover {
+  background: var(--on-accent);
+  color: var(--accent);
+}
+
+/* Upgrade taps on a phone need a 44px target. Desktop keeps the slim control. */
+@media (max-width: 699px) {
+  .preview-upgrade {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-width: 44px;
+    min-height: 44px;
+    height: auto;
+  }
+}
+
+/* ------------------------------------------------------------- filter bar */
+
+.preview-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 8px;
+  border: 1px solid var(--panel-rule);
+  border-radius: var(--r-panel);
+  background: var(--panel);
+}
+
+.preview-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: var(--control);
+  padding: 0 8px;
+  border: 1px solid var(--line-hard);
+  border-radius: var(--r-control);
+  background: var(--input-bg);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.preview-field:focus-within {
+  outline: 2px solid var(--accent-border);
+  outline-offset: -2px;
+}
+
+.preview-field--search { flex: 1; min-width: 180px; }
+
+.preview-field__input,
+.preview-field__num,
+.preview-field__select {
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: 400 11px/1 var(--font-body);
+  outline: none;
+}
+
+.preview-field__input { flex: 1; min-width: 0; }
+
+.preview-field__num {
+  width: 46px;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.preview-field__select { cursor: pointer; }
+
+.preview-field__input::placeholder,
+.preview-field__num::placeholder { color: var(--text-subtle); }
+
+.preview-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 6px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-chip);
+  background: var(--nest-2);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.preview-note {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.preview-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.preview-note--hint {
+  margin-top: 8px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.preview-note--end:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.preview-note b {
+  font-weight: 600;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.preview-bento {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  align-items: start;
+}
+
+.preview-bento--stale {
+  opacity: 0.45;
+}
+
+/* Placeholder cards keep the first page's box while that page is in flight. */
+.preview-card--skeleton {
+  pointer-events: none;
+  /* Collapsed card box, measured with the live first page in the column.
+     1 col (390) 420.5, 2 col (800) 521, 3 col (1280) 414.2. The empty art
+     box is a few pixels short of a loaded input tile; this floor closes it. */
+  min-height: 420.5px;
+}
+
+@media (min-width: 720px) {
+  .preview-card--skeleton { min-height: 521px; }
+}
+
+@media (min-width: 1180px) {
+  .preview-card--skeleton { min-height: 414.2px; }
+}
+
+.preview-card--skeleton .preview-lane__label {
+  min-height: 15px;
+}
+
+.preview-card--skeleton .preview-cardline {
+  min-height: 46.5px;
+}
+
+.preview-skel__bar {
+  display: block;
+  width: min(14rem, 70%);
+  height: 10px;
+  border-radius: var(--r-chip);
+  background: var(--row-hover);
+}
+
+/* Empty and failed boards. One block for the message, not a page of hidden cards.
+   The fold offset keeps the FAQ below a normal viewport. 100vh is the fallback
+   when max() or dvh is unsupported, and 12rem stops the block collapsing to 0
+   on a landscape phone. */
+.preview-board-status {
+  box-sizing: border-box;
+  display: flex;
+  align-items: flex-start;
+  min-height: 100vh;
+  min-height: max(12rem, calc(100dvh - 360px));
+}
+
+/* A short first page is shorter than the skeleton grid. Hold the list to the
+   fold so the FAQ does not move up into the viewport. Same floor as the
+   empty-board block. */
+.preview-bento--floor {
+  min-height: 100vh;
+  min-height: max(12rem, calc(100dvh - 360px));
+}
+
+@media (min-width: 720px) {
+  .preview-bento { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 1180px) {
+  .preview-bento { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+.preview-bento__row {
+  grid-column: 1 / -1;
+}
+
+/* ------------------------------------------------------------------ card */
+
+.preview-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid var(--panel-rule);
+  border-radius: var(--r-panel);
+  background: var(--panel);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--t-control) var(--ease);
+}
+
+.preview-card:hover {
+  border-color: var(--line-hard);
+}
+
+.preview-card--expanded {
+  border-color: var(--line-hard);
+}
+
+.preview-collapse {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 8px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-control);
+  background: var(--nest-2);
+  color: var(--text-muted);
+  font: 500 11px/1 var(--font-body);
+  cursor: pointer;
+}
+
+.preview-collapse:hover {
+  border-color: var(--line-hard);
+  color: var(--text);
+}
+
+/* ------------------------------------------------------------- card stats */
+
+/* The one stat line on a collapsed card. Tiles carry price, count, float and
+   odds; only the totals that are on no tile land here. */
+.preview-cardline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.preview-cardline b {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.preview-cardline b.is-plus { color: var(--profit-ink); }
+.preview-cardline b.is-minus { color: var(--loss); }
+
+.preview-cardline i {
+  width: 1px;
+  height: 10px;
+  background: var(--line-soft);
+}
+
+/* The card body is the expand target; this is only its label, not a button. */
+.preview-cardline__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.preview-cardline__open {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--text-muted);
+  transition: color var(--t-control) var(--ease);
+}
+
+.preview-card:hover .preview-cardline__open {
+  color: var(--text);
+}
+
+.preview-card--static {
+  cursor: default;
+}
+
+.preview-cardline__verify {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--line-hard);
+  border-radius: var(--r-control);
+  background: var(--nest-2);
+  color: var(--text);
+  font: 500 11px/1 var(--font-body);
+  text-decoration: none;
+  transition: border-color var(--t-control) var(--ease);
+}
+
+.preview-cardline__verify:hover {
+  border-color: var(--accent-border);
+}
+
+.preview-cardline__verify:focus-visible {
+  outline: 2px solid var(--accent-border);
+  outline-offset: 1px;
+}
+
+/* ------------------------------------------------------------- fee line */
+
+/* Says which marketplace fees are already inside Cost, EV and P/L. */
+.preview-fees {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.preview-fees__label {
+  padding: 0 5px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-chip);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+
+.preview-expand__viz > .preview-fees--strip {
+  flex: 0 0 auto;
+  margin-top: -4px;
+  padding: 0 2px;
+}
+
+/* ------------------------------------------------------------ skin tiles */
+
+.preview-lane {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.preview-lane__label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.preview-lane__label i {
+  flex: 1;
+  height: 1px;
+  opacity: 0.4;
+}
+
+/* auto-fit, so a row of three inputs uses the width it has instead of
+   leaving a black gutter to its right. Capped so one output cannot balloon. */
+.preview-skins {
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+}
+
+.preview-skins > * { max-width: 186px; }
+
+.preview-skins--in {
+  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+}
+
+.preview-skins--out {
+  grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
+}
+
+/* A page-wide row would spread two outcomes to opposite edges; pack them left. */
+.preview-skins--calc {
+  grid-template-columns: repeat(auto-fill, minmax(120px, 160px));
+  justify-content: start;
+}
+
+.preview-skins--compact {
+  grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
+}
+
+.preview-skin {
+  --skin-tint: var(--text-muted);
+  --skin-ink: color-mix(in srgb, var(--skin-tint) 66%, #0b0b0a);
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  width: 100%;
+  padding: 0 0 7px;
+  border: 1px solid color-mix(in srgb, var(--skin-tint) 24%, var(--panel-rule));
+  border-radius: var(--r-panel);
+  background:
+    radial-gradient(108% 70% at 50% 6%, color-mix(in srgb, var(--skin-tint) 16%, transparent), transparent 72%),
+    linear-gradient(180deg, color-mix(in srgb, var(--skin-tint) 4%, var(--nest-2)), color-mix(in srgb, var(--skin-tint) 13%, var(--nest-2)));
+  color: inherit;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  overflow: hidden;
+  transition: border-color var(--t-control) var(--ease), transform var(--t-control) var(--ease);
+}
+
+[data-preview][data-mode="dark"] .preview-skin {
+  --skin-ink: color-mix(in srgb, var(--skin-tint) 74%, #eeece7);
+  border-color: color-mix(in srgb, var(--skin-tint) 30%, var(--panel-rule));
+  background:
+    radial-gradient(108% 70% at 50% 6%, color-mix(in srgb, var(--skin-tint) 26%, transparent), transparent 72%),
+    linear-gradient(180deg, color-mix(in srgb, var(--skin-tint) 6%, var(--nest-2)), color-mix(in srgb, var(--skin-tint) 18%, var(--nest-2)));
+}
+
+.preview-skin::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--skin-tint);
+}
+
+.preview-skin:hover,
+.preview-skin.is-hot {
+  border-color: color-mix(in srgb, var(--skin-tint) 62%, var(--panel-rule));
+  transform: translateY(-1px);
+}
+
+.preview-skin:focus-within {
+  outline: 2px solid var(--accent-border);
+  outline-offset: -2px;
+}
+
+/* The render is the hero: it owns a 3:2 box edge to edge and the readouts sit
+   on top of it as pills, instead of a badge stack eating half the tile. */
+.preview-skin__buy {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.preview-skin--card .preview-skin__buy { aspect-ratio: 4 / 3; }
+
+.preview-skin__art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.preview-skin img {
+  max-height: 96%;
+  max-width: 94%;
+  object-fit: contain;
+}
+
+.preview-skin__ph {
+  width: 62%;
+  height: 66%;
+  border-radius: var(--r-control);
+  background:
+    radial-gradient(60% 60% at 50% 50%, color-mix(in srgb, var(--skin-tint) 22%, transparent), transparent 70%),
+    color-mix(in srgb, var(--skin-tint) 6%, var(--nest-3));
+  border: 1px solid color-mix(in srgb, var(--skin-tint) 16%, transparent);
+}
+
+.preview-skin__label {
+  display: block;
+  min-width: 0;
+  padding: 0 5px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.preview-skin__label:hover b {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.preview-skin__label em {
+  display: block;
+  font-style: normal;
+  font-size: 9px;
+  line-height: 1.2;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.preview-skin__label b {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: var(--skin-ink);
+}
+
+.preview-skin__delta {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.preview-skin__delta.is-plus { color: var(--profit-ink); }
+.preview-skin__delta.is-minus { color: var(--loss); }
+
+/* pills ON the render, pinned to the art box corners */
+.preview-skin__index,
+.preview-skin__lead,
+.preview-skin__trail,
+.preview-skin__float,
+.preview-skin__wear {
+  position: absolute;
+  padding: 1px 4px;
+  border-radius: var(--r-chip);
+  background: color-mix(in srgb, var(--bg) 66%, transparent);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+  pointer-events: none;
+}
+
+.preview-skin__lead,
+.preview-skin__index { top: 3px; left: 3px; color: var(--text); }
+.preview-skin__index { background: color-mix(in srgb, var(--bg) 50%, transparent); color: var(--text-muted); }
+.preview-skin__index ~ .preview-skin__lead { left: auto; right: 3px; }
+.preview-skin__trail { top: 3px; right: 3px; color: var(--text-muted); }
+.preview-skin__float { bottom: 3px; left: 3px; color: var(--text-muted); }
+.preview-skin__wear { bottom: 3px; right: 3px; color: var(--text-muted); }
+
+/* --------------------------------------------------- inputs -> outputs flow */
+
+.preview-flow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  align-items: start;
+}
+
+.preview-flow__side {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.preview-flow__arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 18px;
+  color: var(--text-muted);
+  transform: rotate(90deg);
+}
+
+/* One row once the card is full width: inputs, arrow, outputs. */
+.preview-card--expanded .preview-flow {
+  grid-template-columns: minmax(0, 1fr) 20px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+}
+
+.preview-card--expanded .preview-flow__arrow {
+  height: auto;
+  transform: none;
+}
+
+@media (max-width: 860px) {
+  .preview-card--expanded .preview-flow {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .preview-card--expanded .preview-flow__arrow { transform: rotate(90deg); }
+}
+
+/* ============================================================== expanded */
+
+.preview-expand {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 316px;
+  gap: 10px;
+  align-items: stretch;
+  margin-top: 10px;
+}
+
+/* Stretch means the three columns close on the same line, and the slack is
+   spent on taller charts rather than on a ragged gutter under the short one. */
+.preview-expand > .preview-panel { height: 100%; }
+.preview-expand__viz > .preview-viz-grid { flex: 1; min-height: 0; }
+.preview-expand__viz > .preview-readouts,
+.preview-expand__viz > .preview-subpanel { flex: 0 0 auto; }
+.preview-expand__viz .preview-viz-grid .preview-subpanel { height: 100%; }
+
+@media (max-width: 1320px) {
+  .preview-expand { grid-template-columns: 1fr; }
+}
+
+.preview-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 9px;
+  border: 1px solid var(--panel-rule);
+  border-radius: var(--r-panel);
+  background: var(--nest-2);
+}
+
+.preview-panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* Every label on the board is the Outlay kicker, so a chart reads as part of
+   the card rather than as a dumped figure with its own type scale. */
+[data-preview] .o-kicker {
+  margin: 0;
+  font-size: 11px;
+}
+
+.preview-figure {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  margin: 0;
+}
+
+.preview-panel__meta {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+.preview-expand__viz {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.preview-readouts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 1px solid var(--panel-rule);
+  border-radius: var(--r-panel);
+  background: var(--nest-2);
+  overflow: hidden;
+}
+
+/* Eight readouts on one line truncate every label in the middle column, so
+   they run as two clean rows of four. */
+@media (min-width: 700px) {
+  .preview-readouts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+.preview-readout {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  padding: 8px 10px;
+  border-left: 1px solid var(--line-soft);
+  border-top: 1px solid var(--line-soft);
+}
+
+.preview-readout:first-child { border-left: 0; }
+
+/* The wrapped rows share one ground, so only interior edges get a rule. */
+.preview-readouts > .preview-readout:nth-child(-n + 4) { border-top: 0; }
+
+.preview-readout em {
+  font-style: normal;
+  font-size: 10px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.preview-readout b {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.preview-readout b.is-plus { color: var(--profit-ink); }
+.preview-readout b.is-minus { color: var(--loss); }
+
+.preview-readout small {
+  font-size: 9px;
+  color: var(--text-subtle);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.preview-pl-help {
+  margin-top: 6px;
+}
+
+.preview-viz-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+@media (min-width: 1100px) {
+  .preview-viz-grid { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+}
+
+.preview-subpanel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 9px;
+  border: 1px solid var(--panel-rule);
+  border-radius: var(--r-panel);
+  background: var(--nest-2);
+}
+
+.preview-subpanel--split {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px 20px;
+}
+
+@media (min-width: 900px) {
+  .preview-subpanel--split { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* ------------------------------------------------------------- waterfall */
+
+.preview-wf {
+  --wf-cols: 4;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 5px;
+  min-height: 0;
+}
+
+.preview-wf__plot {
+  position: relative;
+  flex: 1;
+  min-height: 200px;
+  border: 1px solid var(--panel-rule);
+  border-radius: var(--r-panel);
+  background: var(--nest-3);
+  overflow: hidden;
+}
+
+.preview-wf__grid,
+.preview-wf__zero {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+}
+
+.preview-wf__grid { background: var(--line-soft); }
+.preview-wf__zero { background: var(--line-hard); }
+
+.preview-wf__col {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--wf-i) * (100% / var(--wf-cols)));
+  width: calc(100% / var(--wf-cols));
+}
+
+.preview-wf__bar {
+  position: absolute;
+  left: 50%;
+  width: min(46%, 34px);
+  min-height: 2px;
+  transform: translateX(-50%);
+  border-radius: var(--r-control);
+}
+
+.preview-wf__bar.is-plus {
+  background: var(--profit);
+  border: 1px solid var(--profit-edge);
+}
+
+.preview-wf__bar.is-minus {
+  background: var(--loss);
+  border: 1px solid var(--loss);
+}
+
+.preview-wf__bar.is-total {
+  width: min(54%, 40px);
+  background: var(--neutral);
+}
+
+.preview-wf__value {
+  position: absolute;
+  left: 0;
+  right: 0;
+  margin-top: -3px;
+  font-style: normal;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.preview-wf__link {
+  position: absolute;
+  left: calc(50% + min(23%, 17px));
+  right: calc(-50% + min(23%, 17px));
+  border-top: 1px dashed var(--line-hard);
+}
+
+.preview-wf__ticks {
+  display: grid;
+  grid-template-columns: repeat(var(--wf-cols), minmax(0, 1fr));
+}
+
+.preview-wf__ticks span {
+  padding: 0 2px;
+  font-size: 9px;
+  line-height: 1.3;
+  text-align: center;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.preview-wf__ticks span.is-total {
+  font-weight: 600;
+  color: var(--text);
+}
+
+/* -------------------------------------------------------------------- cdf */
+
+.preview-cdf {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 5px;
+  min-height: 0;
+  padding: 4px 2px 0;
+  border: 1px solid var(--panel-rule);
+  border-radius: var(--r-panel);
+  background: var(--nest-3);
+}
+
+.preview-cdf > :first-child {
+  flex: 1;
+  min-height: 186px;
+}
+
+.preview-cdf .preview-note {
+  padding: 0 8px 7px;
+}
+
+/* ---------------------------------------------------------- ranked lists */
+
+.preview-rank {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.preview-rank__row {
+  display: grid;
+  grid-template-columns: 16px 26px minmax(0, 1fr) 34px 58px;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 3px;
+  border-radius: var(--r-control);
+  font-size: 11px;
+}
+
+.preview-rank__row:hover { background: var(--row-hover); }
+
+.preview-rank__n {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-subtle);
+}
+
+.preview-rank__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.preview-rank__odds,
+.preview-rank__amt {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.preview-rank__odds { color: var(--text-muted); }
+.preview-rank__amt.is-plus { color: var(--profit-ink); }
+.preview-rank__amt.is-minus { color: var(--loss); }
+
+/* ---------------------------------------------------------------- listings */
+
+.preview-listings {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.preview-listing {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto 48px 50px 12px;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 5px;
+  border-radius: var(--r-control);
+  font-size: 11px;
+  text-decoration: none;
+  color: var(--text);
+}
+
+.preview-listing:hover { background: var(--row-hover); }
+
+.preview-listing--unlisted {
+  grid-template-columns: 18px minmax(0, 1fr) max-content;
+  height: 30px;
+  overflow: hidden;
+}
+
+.preview-listing__unlisted {
+  font-size: 11px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.preview-listing__n {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-subtle);
+}
+
+.preview-listing__name {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  min-width: 0;
+}
+
+.preview-listing__name em {
+  font-style: normal;
+  font-size: 10px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.preview-listing__name b {
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.preview-listing__float,
+.preview-listing__price {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.preview-listing__float { color: var(--text-muted); }
+
+.preview-listing svg { color: var(--text-subtle); }
+
+.preview-totals {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: auto 0 0;
+  padding-top: 7px;
+  border-top: 1px solid var(--line-soft);
+}
+
+.preview-totals > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.preview-totals dt {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.preview-totals dd {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ================================================= skins + collections */
+
+.preview-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 10px;
+}
+
+.preview-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.preview-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: var(--row);
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--r-control);
+  background: none;
+  color: var(--text);
+  font: 400 12px/1.4 var(--font-body);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.preview-row:hover { background: var(--row-hover); }
+
+.preview-row__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+.preview-row__num {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+.preview-split {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  align-items: start;
+}
+
+@media (min-width: 900px) {
+  .preview-split { grid-template-columns: 300px minmax(0, 1fr); }
+}
+
+.preview-skin-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.preview-skin-detail__meta {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+@media (min-width: 800px) {
+  .preview-skin-detail__meta { grid-template-columns: 280px minmax(0, 1fr); }
+}
+
+.preview-skin-detail__chart { min-width: 0; }
+
+.preview-skin-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.preview-skin-tabs { display: flex; }
+
+.preview-skin-panes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  min-width: 0;
+}
+
+.preview-skin-panes[data-pane="listings"] .preview-skin-pane--board { display: none; }
+.preview-skin-panes[data-pane="tradeups"] .preview-skin-pane--listings { display: none; }
+
+.preview-skin-pane--listings {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  max-height: min(64vh, 720px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-hard) transparent;
+}
+
+.preview-skin-pane--listings::-webkit-scrollbar { width: 8px; }
+
+.preview-skin-pane--listings::-webkit-scrollbar-thumb {
+  background: var(--line-hard);
+  border-radius: var(--r-chip);
+}
+
+.preview-skin-pane--board {
+  min-width: 0;
+}
+
+/*
+ * Narrow: the buyable listings lead. Tabs pin under the console bar (it sits
+ * outside the `main` scrollport), and the listings scroller is kept short
+ * enough that the page around it still scrolls down to the chart. Swapping a
+ * 450px listings pane for a multi-screen board must not let scroll anchoring
+ * hold the hero in place and throw the reader past the pane they picked.
+ */
+@media (max-width: 1099px) {
+  .preview-skin-detail { overflow-anchor: none; }
+  .preview-skin-tabs {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    order: -2;
+    padding-block: 6px;
+    background: var(--bg);
+  }
+  .preview-skin-stage { order: -1; }
+  .preview-skin-panes { scroll-margin-top: calc(var(--control) + 12px); }
+  .preview-skin-pane--listings { max-height: min(52vh, 480px); }
+}
+
+@media (min-width: 1100px) {
+  .preview-skin-tabs { display: none; }
+  .preview-skin-panes {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .preview-skin-panes[data-pane] .preview-skin-pane--listings,
+  .preview-skin-panes[data-pane] .preview-skin-pane--board {
+    display: flex;
+    flex-direction: column;
+  }
+}
+
+.preview-wear {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.preview-wear__bar {
+  display: block;
+  width: 36px;
+  height: 4px;
+  overflow: hidden;
+  border-radius: var(--r-chip);
+  background: var(--nest-3);
+}
+
+.preview-wear__bar i {
+  display: block;
+  height: 100%;
+  background: var(--text-muted);
+  border-radius: var(--r-chip);
+}
+
+.preview-hero-skin {
+  --skin-tint: var(--text-muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 12px 12px;
+  border: 1px solid color-mix(in srgb, var(--skin-tint) 26%, var(--panel-rule));
+  border-radius: var(--r-panel);
+  background:
+    radial-gradient(105% 62% at 50% 6%, color-mix(in srgb, var(--skin-tint) 20%, transparent), transparent 72%),
+    var(--panel);
+}
+
+.preview-hero-skin .preview-totals { width: 100%; margin-top: 0; }
+
+/* ============================================================ menus */
+
+.preview-currency { position: relative; }
+
+.preview-currency__trigger {
+  gap: 5px;
+  padding: 6px 8px;
+}
+
+.preview-currency__code {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.preview-currency__sym {
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+}
+
+/* Portalled surfaces separate with a 1px rule over --overlay, never a shadow. */
+.preview-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  width: 132px;
+  max-height: 288px;
+  overflow-y: auto;
+  padding: 4px;
+  border: 1px solid var(--line-hard);
+  border-radius: var(--r-panel);
+  background: var(--overlay);
+}
+
+.preview-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: var(--control);
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--r-control);
+  background: none;
+  color: var(--text-muted);
+  font: 400 12px/1 var(--font-body);
+  text-align: left;
+  cursor: pointer;
+}
+
+.preview-menu__item:hover {
+  background: var(--row-hover);
+  color: var(--text);
+}
+
+.preview-menu__item[aria-selected="true"] {
+  background: var(--row-selected);
+  color: var(--text);
+  font-weight: 500;
+}
+
+.preview-menu__code {
+  flex: 1;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.preview-menu__sym {
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+}
+
+/* ============================================== landing device mock (kit) */
+
+/* The lid holds a still of the real board, sized to the device surface. */
+.tub-shot {
+  width: 1440px;
+  height: 936px;
+  background: var(--bg);
+  overflow: hidden;
+}
+
+.tub-shot--phone {
+  width: 390px;
+  height: 844px;
+}
+
+.tub-shot img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top left;
+}
+
+.preview-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* --------------------------------- outcome faces on the EV chart and lists */
+
+.preview-wf__ticks span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.preview-wf__face {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 20px;
+}
+
+.preview-wf__face img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.preview-wf__face .preview-skin__ph { width: 70%; height: 70%; }
+
+.preview-rank__face {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 16px;
+}
+
+.preview-rank__face img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.preview-rank__face .preview-skin__ph { width: 60%; height: 70%; }
+
+/* =============================================== tables, legends, plots */
+
+/* The kit's .o-table solves against --sunken; preview nests instead. */
+.preview-tablewrap {
+  border: 1px solid var(--panel-rule);
+  border-radius: var(--r-panel);
+  overflow: hidden;
+}
+
+.preview-table { width: 100%; border-collapse: collapse; }
+
+.preview-table thead th { background: var(--nest-3); }
+
+.preview-table tbody tr { background: var(--nest-2); }
+
+.preview-table tbody tr:hover { background: var(--row-hover); }
+
+.preview-table tbody td {
+  height: var(--row);
+  padding: 0 10px;
+  border-bottom: 1px solid var(--line-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 260px;
+}
+
+.preview-table--dense tbody td {
+  height: 24px;
+  padding: 0 8px;
+  font-size: 11px;
+}
+
+.preview-tablewrap--fit {
+  flex: 0 0 auto;
+  width: max-content;
+  max-width: 100%;
+  overflow: auto;
+}
+
+.preview-table--fit {
+  width: max-content;
+  table-layout: auto;
+}
+
+.preview-table--fit th,
+.preview-table--fit td {
+  width: auto;
+  max-width: none;
+  padding-left: 6px;
+  padding-right: 6px;
+}
+
+.preview-listings-search {
+  margin: 0 8px 8px;
+}
+
+.preview-table tbody tr:last-child td { border-bottom: 0; }
+
+/* the kit theme hardcodes a 2px radius here; preview keeps it on the token */
+.preview-table [data-slot="sort-button"] {
+  border-radius: var(--r-control);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  padding: 0;
+}
+
+.preview-table [data-slot="sort-button"] svg { color: var(--text-subtle); }
+.preview-table [data-slot="sort-button"]:hover svg { color: var(--text); }
+
+.preview-table .is-plus { color: var(--profit-ink); }
+.preview-table .is-minus { color: var(--loss); }
+
+.preview-table td:has(.preview-rowacts),
+.preview-table td:has(.preview-dates),
+.preview-table td:has(.preview-skinline) {
+  white-space: normal;
+  max-width: none;
+}
+
+.preview-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.preview-legend__spacer { flex: 1; }
+
+.preview-legend__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 8px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-control);
+  background: none;
+  color: var(--text);
+  font: 500 11px/1 var(--font-body);
+  cursor: pointer;
+}
+
+.preview-legend__item i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.preview-legend__item em {
+  font-style: normal;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.preview-legend__item[data-off] {
+  color: var(--text-subtle);
+  text-decoration: line-through;
+}
+
+.preview-legend__item[data-off] i { opacity: 0.3; }
+
+.preview-plot {
+  height: 320px;
+  padding: 8px 6px 4px;
+  border: 1px solid var(--line-hard);
+  border-radius: var(--r-panel);
+  background: var(--canvas);
+}
+
+/* ---------------------------------------------------- collection cards */
+
+.preview-collections {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 8px;
+}
+
+.preview-collection {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--panel-rule);
+  border-radius: var(--r-panel);
+  background: var(--nest-2);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.preview-collection:hover { border-color: var(--line-hard); }
+
+.preview-collection b {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.preview-collection__meta {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.preview-collection__cluster {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: 52px;
+  gap: 4px;
+  height: 52px;
+  overflow: hidden;
+}
+
+.preview-collection__cluster i,
+.preview-collection__hero span {
+  --skin-tint: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  min-height: 0;
+  padding: 3px;
+  border: 1px solid color-mix(in srgb, var(--skin-tint) 26%, var(--panel-rule));
+  border-radius: var(--r-control);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--skin-tint) 5%, var(--nest-3)), color-mix(in srgb, var(--skin-tint) 16%, var(--nest-3)));
+}
+
+.preview-collection b,
+.preview-collection__meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.preview-collection--skeleton b,
+.preview-collection--skeleton .preview-collection__meta {
+  height: 16px;
+  border-radius: var(--r-chip);
+  background: var(--row-hover);
+}
+
+.preview-collection__cluster i img,
+.preview-collection__hero span img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.preview-collection__hero {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+  gap: 6px;
+}
+
+.preview-collection__hero span { height: 74px; }
+
+/* ==================================================== semantic search */
+
+.preview-search { position: relative; }
+
+.preview-search__bar {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--line-hard);
+  border-radius: var(--r-panel);
+  background: var(--input-bg);
+  color: var(--text-muted);
+}
+
+.preview-search__bar:focus-within {
+  border-color: var(--accent-border);
+  background: var(--input-focus);
+}
+
+.preview-search__input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: 400 13px/1 var(--font-mono);
+  outline: none;
+}
+
+.preview-search__input::placeholder { color: var(--text-subtle); }
+
+.preview-search__clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: var(--r-control);
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.preview-search__clear:hover { background: var(--row-hover); color: var(--text); }
+
+.preview-search__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 6px;
+}
+
+/* CSFloat's chip idea, on Outlay: value on top, field name under it. */
+.preview-qchip {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 4px 8px;
+  border: 1px solid var(--accent-border);
+  border-radius: var(--r-control);
+  background: var(--row-selected);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.preview-qchip:hover { border-color: var(--text); }
+
+.preview-qchip b {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--accent-text);
+}
+
+.preview-qchip em {
+  font-style: normal;
+  font-size: 9px;
+  color: var(--text-muted);
+}
+
+.preview-search__panel {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  max-height: 320px;
+  overflow-y: auto;
+  padding: 4px;
+  border: 1px solid var(--line-hard);
+  border-radius: var(--r-panel);
+  background: var(--overlay);
+}
+
+.preview-search__hit,
+.preview-search__example {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--r-control);
+  background: none;
+  color: var(--text);
+  font: 400 12px/1.3 var(--font-body);
+  text-align: left;
+  cursor: pointer;
+}
+
+.preview-search__hit:hover,
+.preview-search__example:hover { background: var(--row-hover); }
+
+.preview-search__hit i {
+  --skin-tint: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 46px;
+  height: 28px;
+  border-radius: var(--r-control);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--skin-tint) 6%, var(--nest-3)), color-mix(in srgb, var(--skin-tint) 18%, var(--nest-3)));
+}
+
+.preview-search__hit i img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.preview-search__hit i .preview-skin__ph { width: 60%; height: 60%; }
+
+.preview-search__hit span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.preview-search__hit em {
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.preview-search__example code {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.preview-sentinel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 60px;
+}
+
+.preview-sentinel > .preview-btn--quiet,
+.preview-loadmore {
+  min-height: 44px;
+}
+
+.preview-sentinel:empty { min-height: 0; }
+.preview-loadmore, .preview-note--end { align-self: center; }
+
+/* ------------------------------------------- every skin in a collection */
+
+.preview-allskins {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 6px;
+}
+
+.preview-allskins__tile {
+  --skin-tint: var(--text-muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  box-sizing: border-box;
+  height: 70px;
+  padding: 6px 4px 7px;
+  border: 1px solid color-mix(in srgb, var(--skin-tint) 24%, var(--panel-rule));
+  border-radius: var(--r-panel);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--skin-tint) 4%, var(--nest-3)), color-mix(in srgb, var(--skin-tint) 15%, var(--nest-3)));
+  color: inherit;
+  text-decoration: none;
+  overflow: hidden;
+}
+
+.preview-allskins__tile img {
+  height: 40px;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+.preview-allskins__tile .preview-skin__ph { width: 70%; height: 40px; }
+
+
+.preview-rowskel { height: var(--row); }
+.preview-rowskel td { height: var(--row); padding-top: 0; padding-bottom: 0; }
+
+.preview-allskins__tile b {
+  max-width: 100%;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+  color: color-mix(in srgb, var(--skin-tint) 66%, #0b0b0a);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-preview][data-mode="dark"] .preview-allskins__tile b {
+  color: color-mix(in srgb, var(--skin-tint) 74%, #eeece7);
+}
+
+.preview-allskins__tile:hover {
+  border-color: color-mix(in srgb, var(--skin-tint) 60%, var(--panel-rule));
+}
+
+/* ======================================================== my trade-ups */
+
+.preview-page > .preview-stats { margin: 0; }
+
+.preview-stats b.is-plus { color: var(--profit-ink); }
+.preview-stats b.is-minus { color: var(--loss); }
+
+.preview-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.preview-skin-tabs.preview-tabs { display: flex; }
+
+@media (min-width: 1100px) {
+  .preview-skin-tabs.preview-tabs { display: none; }
+}
+
+.preview-tabs .o-tab {
+  border: 0;
+  cursor: pointer;
+}
+
+.preview-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 28px 16px;
+  text-align: center;
+  border: 1px solid var(--panel-rule);
+  border-radius: var(--r-panel);
+  background: var(--panel);
+}
+
+.preview-empty p {
+  margin: 0;
+  font-size: 13px;
+}
+
+.preview-claims {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.preview-claim {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.preview-claim__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.preview-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--panel-rule);
+  border-radius: var(--r-panel);
+  background: var(--panel);
+}
+
+.preview-outcomes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.preview-outcome {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--control);
+  padding: 6px 8px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-control);
+  background: var(--nest-2);
+  cursor: pointer;
+}
+
+.preview-outcome.is-on {
+  border-color: var(--line-hard);
+  background: var(--row-selected);
+}
+
+.preview-outcome__name {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+}
+
+.preview-faces {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.preview-faces__art {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 18px;
+  overflow: hidden;
+}
+
+.preview-faces__art img,
+.preview-faces__art .preview-skin__ph {
+  max-width: 28px;
+  max-height: 18px;
+  object-fit: contain;
+}
+
+.preview-skinline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.preview-dates {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.preview-dates em {
+  font-style: normal;
+}
+
+.preview-rowacts {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.preview-field__num--wide {
+  width: 72px;
+}
+
+.preview-note--loss { color: var(--loss); }
+
+.preview-timer {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.preview-timer.is-minus { color: var(--loss); }
+
+.preview-picks,
+.preview-verify {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.preview-pick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--control);
+  padding: 6px 8px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-control);
+  background: var(--nest-2);
+}
+
+.preview-pick.is-on {
+  border-color: var(--line-hard);
+  background: var(--row-selected);
+}
+
+.preview-page--doc {
+  max-width: 52rem;
+}
+
+.preview-market {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 48px 24px 80px;
+}
+
+.preview-market .preview-page__head {
+  align-items: flex-start;
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.preview-market .preview-page__head h1 {
+  font-size: clamp(2rem, 4vw, 3.2rem);
+  font-weight: 400;
+  letter-spacing: -0.03em;
+}
+
+.preview-market .preview-page__head p {
+  max-width: 44rem;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* Free-gap sentence at 14px / 1.6. Two lines on the console (3.2em), three
+   on a phone (4.8em). The paragraph stays mounted for Pro, empty, so auth
+   cannot pull the plans up. The fallback face matches Schibsted's wraps. */
+.preview-pricing-gap { min-height: 3.2em; }
+
+@media (max-width: 599px) {
+  .preview-pricing-gap { min-height: 4.8em; }
+}
+
+.preview-footer {
+  margin-top: 24px;
+  padding: 40px 24px 32px;
+  border-top: 1px solid var(--line-soft);
+}
+
+.preview-footer__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  max-width: 1200px;
+  margin: 0 auto 24px;
+}
+
+@media (min-width: 800px) {
+  .preview-footer__grid { grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)); }
+}
+
+.preview-footer__brand {
+  margin: 0 0 8px;
+  font-weight: 600;
+}
+
+.preview-footer p {
+  margin: 0 0 8px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--text-muted);
+}
+
+.preview-footer__grid a {
+  display: block;
+  margin: 0 0 6px;
+  color: var(--text);
+  font-size: 12px;
+  text-decoration: none;
+}
+
+.preview-footer__grid a:hover { text-underline-offset: 2px; text-decoration: underline; }
+
+.preview-console__legal {
+  padding: 16px 22px 28px;
+  border-top: 1px solid var(--line-soft);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.preview-console__legal p { margin: 0 0 6px; }
+
+.preview-footer__legal {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding-top: 16px;
+  border-top: 1px solid var(--line-soft);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.preview-doc {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.preview-doc h2 {
+  margin: 16px 0 0;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.preview-doc h3 {
+  margin: 8px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.preview-doc p,
+.preview-doc ul,
+.preview-doc ol {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.preview-doc li { margin: 0 0 4px; }
+
+.preview-doc a {
+  color: var(--text);
+  text-underline-offset: 2px;
+}
+
+.preview-doc code {
+  padding: 1px 5px;
+  border-radius: var(--r-chip);
+  background: var(--nest-3);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text);
+}
+
+.preview-doc table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.preview-doc th,
+.preview-doc td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line-soft);
+  text-align: left;
+}
+
+.preview-plans {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+@media (min-width: 800px) {
+  .preview-plans { grid-template-columns: 1fr 1fr; }
+}
+
+.preview-plan {
+  gap: 10px;
+}
+
+.preview-plan--pro {
+  border-color: var(--line-hard);
+}
+
+@media (max-width: 599px) {
+  .preview-plans > .preview-plan--pro { order: -1; }
+  .preview-tabs--billing .o-tab {
+    height: auto;
+    min-height: 44px;
+  }
+}
+
+.preview-plan__delay { color: var(--text-muted); }
+.preview-plan__clock { flex: none; }
+
+.preview-plan__price {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+}
+
+.preview-plan__price span,
+.preview-plan__price em {
+  margin-left: 6px;
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.preview-plan__list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+}
+
+.preview-plan__list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.preview-plan__list li.is-off { color: var(--text-subtle); }
+
+.preview-plan__ok,
+.preview-plan__no { display: inline-flex; }
+
+.preview-shots {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.preview-shot {
+  margin: 0;
+}
+
+.preview-shot img {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--panel-rule);
+  border-radius: var(--r-panel);
+}
+
+.preview-shot figcaption {
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.preview-posts {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+@media (min-width: 800px) {
+  .preview-posts { grid-template-columns: 1fr 1fr; }
+}
+
+.preview-post {
+  text-decoration: none;
+  color: inherit;
+}
+
+.preview-post h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.preview-cta h2 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.preview-auto {
+  position: relative;
+  min-width: 200px;
+}
+
+.preview-auto .preview-menu {
+  left: 0;
+  right: auto;
+  width: 100%;
+  min-width: 16rem;
+}
+
+.preview-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.preview-chip.is-on {
+  border-color: var(--line-hard);
+  background: var(--row-selected);
+  color: var(--text);
+}
+
+button.preview-chip { cursor: pointer; }
+
+/* ======================================================= steam interstitial
+   Native modal <dialog> rendered inside [data-preview], so the Outlay tokens
+   apply. Separated by one --line-hard rule over --overlay, no shadow. */
+
+html:has(.preview-sheet[open]) { overflow: hidden; }
+
+.preview-sheet {
+  width: min(440px, calc(100% - 32px));
+  max-width: none;
+  max-height: 90dvh;
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--line-hard);
+  border-radius: var(--r-panel);
+  background: var(--overlay);
+  color: var(--text);
+  font-family: var(--font-body);
+  overflow: hidden;
+}
+
+.preview-sheet[open] {
+  display: flex;
+  flex-direction: column;
+  animation: preview-sheet-in 160ms var(--ease) both;
+}
+
+.preview-sheet::backdrop {
+  background: var(--scrim, rgba(0, 0, 0, 0.5));
+}
+
+@keyframes preview-sheet-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .preview-sheet[open] { animation: none; }
+}
+
+.preview-sheet__card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+  padding: 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.preview-sheet__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.preview-sheet__head h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+}
+
+.preview-sheet__x {
+  flex: none;
+  width: 32px;
+  min-height: 32px;
+  padding: 0;
+  border-color: transparent;
+}
+
+.preview-sheet__body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.preview-sheet__body p { margin: 0; }
+
+.preview-sheet__body section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.preview-sheet__body b { font-weight: 600; }
+
+.preview-sheet__muted { color: var(--text-muted); }
+
+.preview-sheet__price b {
+  font-size: 24px;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+}
+
+.preview-sheet__price span {
+  margin-left: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.preview-sheet__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.preview-sheet__actions .preview-btn {
+  width: 100%;
+  min-height: 44px;
+  font-size: 13px;
+}
+
+@media (min-width: 600px) {
+  .preview-sheet__actions { flex-direction: row; }
+  .preview-sheet__actions .preview-btn { flex: 1; min-height: 38px; }
+  .preview-sheet__actions .preview-sheet__go { flex: 1.6; }
+}
+
+@media (max-width: 599px) {
+  .preview-sheet {
+    width: calc(100% - 32px);
+    max-height: 90dvh;
+    margin: auto 16px 0;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+  .preview-sheet[open] { animation-name: preview-sheet-up; }
+  .preview-sheet__x { width: 44px; min-height: 44px; }
+}
+
+@keyframes preview-sheet-up {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: none; }
+}
